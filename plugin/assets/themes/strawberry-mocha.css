@@ -6,7 +6,7 @@
  *       （内置化；原生列表符号 + 全变量化，排版/形状常量抽 L2/L3）。
  * 挂载机制：浅色 body / 深色 body[data-ds-dark-theme]（与产品一致）。
  * 作用域（v1.10.0 三层体系）：0 全站=body 基色（L0 token
- *   变量共享，UI 与 markdown 同源） / 1 元素规则全部 [class*="_markdown_"]
+ *   变量共享，UI 与 markdown 同源） / 1 元素规则全部 :is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "])
  *   markdown 限定（设置面板等 UI 不再被波及） / 2 selection·滚动条·焦点环
  *   保持全局签名（见 §13，勿收口）。
  * 统一变量契约：L0 平台 token（14 个，v2.1.0 起 DSH 新增 idle）→ L1 身份色（浅深成对）
@@ -287,7 +287,7 @@ body[data-ds-dark-theme] {
  *   - 移除 KaTeX 显示块强制重排与子树透明化（仅留内联公式配色）
  *   - 去重弱/强双份规则
  * v1.10.0 三层作用域体系：0 全站通用（body 字体/基色走变量共享）/
- *   1 仅 markdown（全部 [class*="_markdown_"] 前缀）/ 2 全局签名（选区/滚动条/焦点环）
+ *   1 仅 markdown（全部 :is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) 前缀）/ 2 全局签名（选区/滚动条/焦点环）
  * ============================================================ */
 
 /* ------------------------------------------------------------
@@ -302,25 +302,25 @@ body {
 /* ------------------------------------------------------------
  * 1. 标题系统：紧凑有力的高级节奏（混排签名，v1.10.0 起仅 markdown）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(h1, h2, h3, h4, h5, h6) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h1, h2, h3, h4, h5, h6) {
   line-height: var(--mdvr-lineheight-heading) !important;
   font-weight: 700 !important;
   margin-top: var(--mdvr-heading-gap-top) !important;
   margin-bottom: var(--mdvr-heading-gap-bottom) !important;
   letter-spacing: var(--mdvr-heading-letterspacing) !important;
 }
-[class*="_markdown_"] :where(h1) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h1) {
   font-size: var(--mdvr-h1-size) !important;
   color: var(--mdvr-h1) !important;
   padding-bottom: 0.3em;
   /* 签名：h1 下划线 = 45% 预混 accent（换 accent 自动跟随） */
   border-bottom: 1.5px solid var(--mdvr-accent-faint) !important;
 }
-[class*="_markdown_"] :where(h2) { font-size: var(--mdvr-h2-size) !important; color: var(--mdvr-h2) !important; padding-bottom: 0.15em; }
-[class*="_markdown_"] :where(h3) { font-size: var(--mdvr-h3-size) !important; color: var(--mdvr-h3) !important; }
-[class*="_markdown_"] :where(h4) { font-size: var(--mdvr-h4-size) !important; color: var(--mdvr-h4) !important; }
-[class*="_markdown_"] :where(h5) { font-size: var(--mdvr-h5-size) !important; color: var(--mdvr-h5) !important; font-weight: 600 !important; }
-[class*="_markdown_"] :where(h6) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h2) { font-size: var(--mdvr-h2-size) !important; color: var(--mdvr-h2) !important; padding-bottom: 0.15em; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h3) { font-size: var(--mdvr-h3-size) !important; color: var(--mdvr-h3) !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h4) { font-size: var(--mdvr-h4-size) !important; color: var(--mdvr-h4) !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h5) { font-size: var(--mdvr-h5-size) !important; color: var(--mdvr-h5) !important; font-weight: 600 !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h6) {
   font-size: var(--mdvr-h6-size) !important;
   color: var(--mdvr-h6) !important;
   font-weight: 600 !important;
@@ -329,14 +329,14 @@ body {
 }
 /* 紧咬正文：标题后的首个块不再额外累加上间距（v1.10.0 前缀限定，
  * 实际仅 heading+div 组生效，p/blockquote/ul/ol 被各自规则覆盖） */
-[class*="_markdown_"] :where(h1, h2, h3, h4, h5, h6) + :where(p, ul, ol, blockquote, div) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(h1, h2, h3, h4, h5, h6) + :where(p, ul, ol, blockquote, div) {
   margin-top: 0.2em !important;
 }
 
 /* ------------------------------------------------------------
  * 2. 正文段落：紧凑凝练节奏（行高 1.6，段距 0.45em；v1.10.0 起仅 markdown）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(p) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(p) {
   margin: var(--mdvr-para-gap) 0 !important;
   line-height: var(--mdvr-lineheight-body) !important;
   color: var(--dsw-alias-label-primary) !important;
@@ -346,23 +346,23 @@ body {
 /* ------------------------------------------------------------
  * 3. 行内修饰：粗体/斜体/粗斜体/删除线（L1 身份色；v1.10.0 起仅 markdown）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(strong, b) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(strong, b) {
   font-weight: 700 !important;
   color: var(--mdvr-strong) !important;
   letter-spacing: var(--mdvr-para-letterspacing);
 }
-[class*="_markdown_"] :where(em, i) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(em, i) {
   color: var(--mdvr-italic) !important;
   font-style: italic !important;
   padding-inline: 0.05em;
 }
-[class*="_markdown_"] :where(strong em, em strong, b i, i b) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(strong em, em strong, b i, i b) {
   color: var(--mdvr-bold-italic) !important;
   font-weight: 700 !important;
   font-style: italic !important;
   padding-inline: 0.05em;
 }
-[class*="_markdown_"] :where(del, s) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(del, s) {
   color: var(--mdvr-del) !important;
   text-decoration: line-through 1.5px var(--mdvr-accent) !important;
   opacity: 0.65;
@@ -372,7 +372,7 @@ body {
  * 4. 上下标 / 行内公式：粗体 + 零行高膨胀（数学排版签名；v1.10.0 起仅 markdown。
  *    v2.2.0 起不再换字体：上下标与公式随产品字体 / KaTeX 自带字体）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(sup, sub) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(sup, sub) {
   font-size: var(--mdvr-supsub-size) !important;
   line-height: 0 !important;
   vertical-align: baseline;
@@ -381,13 +381,13 @@ body {
   font-weight: 700 !important;
   padding: 0 0.1em;
 }
-[class*="_markdown_"] :where(sup) { top: -0.45em; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(sup) { top: -0.45em; }
 /* ⚠️ v2.2.1：`:where(sub)` 已删除 —— 产品 markdown 渲染器不产出 <sub>（case 表只有 sup；
  * 原始 HTML 以文本返回），该规则在 0.2.2 产物里零命中。 */
 
 /* 数学变量 / 内联公式：仅主题色，不做显示块重排、不换字体 */
 /* ⚠️ v2.2.1：`:where(var)` 已删除 —— 产品不产出 <var>（KaTeX 走 .katex 类），零命中。 */
-[class*="_markdown_"] :where(.katex, .MathJax, .math-inline, span.math, mjx-container) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.katex, .MathJax, .math-inline, span.math, mjx-container) {
   color: var(--mdvr-subsup) !important;
 }
 
@@ -397,7 +397,7 @@ body {
  *    !important：代码块内部由产品显式样式控制，必须压过才能重塑；
  *    v1.10.0 起全部 markdown 限定（代码块属带背景装饰，不适用全站）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(.md-code-block) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block) {
   position: relative !important;
   background: var(--dsw-alias-bg-layer-2) !important;
   border: var(--mdvr-border-code) solid var(--dsw-alias-border-l1) !important;
@@ -409,7 +409,7 @@ body {
   box-shadow: none !important;
 }
 /* 清除代码块内部"幽灵层"：防止内陷嵌套边框 */
-[class*="_markdown_"] :where(.md-code-block > div:not(:first-child)) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block > div:not(:first-child)) {
   background: transparent !important;
   border: none !important;
   margin: 0 !important;
@@ -418,7 +418,7 @@ body {
   box-shadow: none !important;
 }
 /* 头部工具栏：极限压扁（28px）+ accent 微光底 */
-[class*="_markdown_"] :where(.md-code-block > div:first-child) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block > div:first-child) {
   background: rgba(var(--mdvr-accent-rgb), 0.04) !important;
   border-bottom: 1px solid var(--dsw-alias-border-l1) !important;
   min-height: 28px !important;
@@ -428,7 +428,7 @@ body {
   box-sizing: border-box !important;
   width: 100% !important;
 }
-[class*="_markdown_"] :where(.md-code-block > div:first-child > div) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block > div:first-child > div) {
   background: transparent !important;
   border: none !important;
   display: flex !important;
@@ -444,7 +444,7 @@ body {
    故：排版（字重/字号/字距/大写）挂在包裹层靠继承生效；颜色必须落到语言 span。 */
 /* 语言标签：排版与颜色都必须落在**语言 span 本身** ——
  * 挂在 heading 包裹层上会继承给同层的第二个 span（文档标题 _title_），把标题也大写缩小（v2.2.1 修）。 */
-[class*="_markdown_"] :where(.md-code-block [data-code-block-banner] > :first-child > span:first-child) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block [data-code-block-banner] > :first-child > span:first-child) {
   color: var(--mdvr-accent) !important;
   font-weight: 700 !important;
   font-size: 0.75em !important;
@@ -456,7 +456,7 @@ body {
    旧规则给每个 button 加 margin-left:auto、并把高度压到 18px —— 两个按钮会平分空隙、
    图标被 18px 高度挤压。故：**不碰几何**（宽高/内距/外边距/display 全部交还产品），
    只做配色与圆角，文字型按钮（非 card 形态）也仍适用。 */
-[class*="_markdown_"] :where(.md-code-block button) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block button) {
   color: var(--dsw-alias-label-secondary) !important;
   background: transparent !important;
   border: none !important;
@@ -464,13 +464,13 @@ body {
   cursor: pointer !important;
   transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease !important;
 }
-[class*="_markdown_"] :where(.md-code-block button:hover) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block button:hover) {
   color: var(--mdvr-accent) !important;
   background: rgba(var(--mdvr-accent-rgb), 0.12) !important;
   box-shadow: 0 0 6px rgba(var(--mdvr-accent-rgb), 0.15) !important;
 }
 /* 代码主体 pre：内距收紧 + 紧凑行高（容器内，强规格） */
-[class*="_markdown_"] :where(.md-code-block pre) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(.md-code-block pre) {
   background: transparent !important;
   border: none !important;
   border-radius: 0 !important;
@@ -486,7 +486,7 @@ body {
 /* 裸 pre 兜底：孤立代码块也获得丝绒缎带观感（v1.10.0 起 markdown 限定、
  * 降为无 !important 的兜底皮肤，产品显式 pre 样式优先）。
  * 原 body > pre 死规则已废除——旧规则被上方容器 pre 的 !important 压制从未生效 */
-[class*="_markdown_"] :where(pre) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(pre) {
   background: var(--dsw-alias-bg-layer-2);
   border: var(--mdvr-border-code) solid var(--dsw-alias-border-l1);
   border-left: var(--mdvr-ribbon-code) solid var(--mdvr-accent);
@@ -494,7 +494,7 @@ body {
   margin: var(--mdvr-gap-block) 0;
   padding: var(--mdvr-pad-pre);
 }
-[class*="_markdown_"] :where(pre code) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(pre code) {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
@@ -507,7 +507,7 @@ body {
 /* 代码块「不自动换行 + 横向滚动」的宽锚点兜底（v2.2.2）
  * 产品把聊天代码块渲染成 div.md-code-block > div[data-code-block-content] > pre.shiki > code > span.line，
  * 且产品自带（0.2.1 → 0.2.2 逐字节未变）：._block_<hash> :where(pre){ white-space:pre-wrap; word-break:break-all }
- * ⇒ 代码块**默认换行**。上面那条 [class*="_markdown_"] pre code 只在「markdown 容器内的 code」上生效，
+ * ⇒ 代码块**默认换行**。上面那条 :is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) pre code 只在「markdown 容器内的 code」上生效，
  * 文件预览面板 / 工具调用卡片 / 分屏等不在 _markdown_ 容器里的代码块打不中，就回落到产品换行。
  * 这里改用产品稳定的全局类名 .md-code-block 作锚点（非哈希，产品 JSX 里字面写死），
  * 把换行与断词统一压回 pre，并保留横向滚动。 */
@@ -567,7 +567,7 @@ body {
 /* 行内代码：产品 `._markdown_ :not(pre)>code{font-size:.875em!important}`(0,1,2)
  * 与 compact 变体 (0,2,2) 也在 !important 层面竞争 —— 双方都 !important 时比特异性，
  * 故把锚点重复三次提到 (0,3,0)（零哈希、不改变命中范围）。 */
-[class*="_markdown_"][class*="_markdown_"][class*="_markdown_"] :where(code:not(pre code), samp) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]):is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]):is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(code:not(pre code), samp) {
   font-size: var(--mdvr-code-size) !important;
   /* 纯流式行内克隆：绝对不产生任何上下跳动 */
   display: inline !important;
@@ -593,7 +593,7 @@ body {
 /* ------------------------------------------------------------
  * 8. 表格：现代卡片式（Linear / Notion 极简风；v1.10.0 起仅 markdown）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(table) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(table) {
   display: table !important;
   width: 100% !important;
   max-width: 100% !important;   /* 产品 ._tableScroll_ table{max-width:max-content} 会把满宽截断（v2.2.1 补） */
@@ -607,22 +607,22 @@ body {
 }
 /* 表格字号（v2.2.1 修正）：产品 `._tableScroll_ th/td{font:var(--dsw-font-markdown-table*)}`
  * 在**单元格自身**用 font 简写直接声明，挂在 <table> 上的 font-size 继承恒输 —— 故落到 th/td。 */
-[class*="_markdown_"] :where(th, td) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(th, td) {
   padding: var(--mdvr-pad-cell) !important;
   vertical-align: middle !important;
   text-align: left !important;
   border-bottom: 1px solid var(--dsw-alias-border-l1) !important;
   font-size: var(--mdvr-table-size) !important;
 }
-[class*="_markdown_"] :where(th) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(th) {
   background: var(--mdvr-table-head-bg) !important;
   color: var(--mdvr-table-head-text) !important;
   font-weight: 700 !important;
   border-bottom: 1.5px solid var(--dsw-alias-border-l2) !important;
   letter-spacing: 0.02em;
 }
-[class*="_markdown_"] :where(tr:last-child td) { border-bottom: none !important; }
-[class*="_markdown_"] :where(tbody tr:hover) { background: rgba(var(--mdvr-accent-rgb), 0.04) !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(tr:last-child td) { border-bottom: none !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(tbody tr:hover) { background: rgba(var(--mdvr-accent-rgb), 0.04) !important; }
 
 /* ------------------------------------------------------------
  * 9. 列表：原生符号 + 分层着色（::marker，不做伪元素图形）
@@ -630,7 +630,7 @@ body {
  *    !important：产品 ._markdown_ li::marker 显式着色必须压过；
  *    ::before 屏蔽防御骨架可能注入的伪元素符号（破折号等）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(ul > li::before, ol > li::before) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul > li::before, ol > li::before) {
   content: none !important;
   position: static !important;
   left: auto !important;
@@ -647,34 +647,36 @@ body {
   opacity: 1 !important;
 }
 /* 列表基座：容器间距 + 文字色（仅 markdown 对话内容） */
-[class*="_markdown_"] :where(ul, ol) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul, ol) {
   margin: var(--mdvr-list-gap) 0 !important;
   color: var(--dsw-alias-label-primary) !important;
 }
-[class*="_markdown_"] :where(li) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(li) {
   margin: var(--mdvr-li-gap) 0 !important;
   line-height: var(--mdvr-lineheight-list) !important;
 }
-[class*="_markdown_"] :where(li p:first-child) { display: inline !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(li p:first-child) { display: inline !important; }
 /* 嵌套列表：每层固定增量（v1.9.0 起显式化；v1.8.0 曾回归原生缩进，现配顶层
  * token 实现整体对齐；产品对嵌套 ol 的 inside 定位不影响 padding 生效） */
-[class*="_markdown_"] :where(li > ul, li > ol) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(li > ul, li > ol) {
   margin: 0.2em 0 0.3em !important;
   padding-left: var(--mdvr-list-pad-nested) !important;
 }
 /* 无序符号分层着色（原生 disc，仅改 marker 颜色；随 h1/h3/h5 同步）
- * 作用域收敛 v2：[class*="_markdown_"] = 产品对话 Markdown 容器的 CSS Modules
- * 稳定子串（哈希跨构建会变、"_markdown_" 前缀不变，实测构建产物中唯一）。
- * 规则仅命中 markdown 对话内容，设置面板等 UI 列表不再被波及；
+ * 作用域收敛 v2：:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "])
+ * = 产品对话 Markdown 容器的 CSS Modules 类名。
+ * DSH 0.4.0-rc.2 实测为 `<hash>_markdown`（如 GRA1Wq_markdown / sg_o6G_markdown），旧版为 `_markdown_<hash>_<n>`；
+ * 三种形态同时匹配：旧中缀 `_markdown_`、新结尾 `_markdown`、新类名后随其它类名的空格分隔；
+ * 不误伤 markdownPreview / markdownPayload。规则仅命中 markdown 对话内容，设置面板等 UI 列表不再被波及；
  * 若产品未来改名则失配 → 安全退化为原生观感，无破坏 */
-[class*="_markdown_"] :where(ul > li)::marker {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul > li)::marker {
   color: var(--mdvr-bullet-l1) !important;
   font-size: var(--mdvr-mark-font-size) !important;
 }
-[class*="_markdown_"] :where(ul > li > ul > li)::marker {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul > li > ul > li)::marker {
   color: var(--mdvr-bullet-l2) !important;
 }
-[class*="_markdown_"] :where(ul > li > ul > li > ul > li)::marker {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul > li > ul > li > ul > li)::marker {
   color: var(--mdvr-bullet-l3) !important;
 }
 /* 有序符号分层着色（原生 decimal 数字；v2.2.0 起不指定字体）
@@ -682,22 +684,22 @@ body {
  * 溢出控制：① 数字 0.82em 无加粗收窄 ② 顶层 ol 缩进统一为
  * --mdvr-list-pad（1.6em，见段末）。字体交还产品后 "10." 宽度随字体栈变化，
  * 三位数仍可能擦边（v2.2.0 起不再用等宽字体控宽） */
-[class*="_markdown_"] :where(ol > li)::marker {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ol > li)::marker {
   color: var(--mdvr-bullet-l1) !important;
   font-size: 0.82em !important;
 }
-[class*="_markdown_"] :where(ol > li > ol > li)::marker {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ol > li > ol > li)::marker {
   color: var(--mdvr-bullet-l2) !important;
   font-size: 0.82em !important;
 }
-[class*="_markdown_"] :where(ol > li > ol > li > ol > li)::marker {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ol > li > ol > li > ol > li)::marker {
   color: var(--mdvr-bullet-l3) !important;
   font-size: 0.82em !important;
 }
 /* 顶层列表缩进统一：产品兜底 18px 与任务列表 0.8em 互相错位（12.8/18/38.4px），
  * v1.9.0 起 ul/ol/任务列表同值 --mdvr-list-pad；:not(li) > ul/ol 不碰嵌套列表
  * （嵌套走 --mdvr-list-pad-nested 增量）；!important 压产品的 padding-left:18px */
-[class*="_markdown_"] :where(:not(li) > ul, :not(li) > ol) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(:not(li) > ul, :not(li) > ol) {
   padding-left: var(--mdvr-list-pad) !important;
 }
 
@@ -706,10 +708,10 @@ body {
  *     v1.9.0 起全部 markdown 限定（UI checkbox 不再被重绘）；
  *     顶层缩进并入 §9 统一 token（:not(li) > ul 已覆盖），原 0.8em 移除
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(li.task-list-item, li:has(input[type="checkbox"])) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(li.task-list-item, li:has(input[type="checkbox"])) {
   list-style-type: none !important;
 }
-[class*="_markdown_"] :where(ul.contains-task-list input[type="checkbox"],
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul.contains-task-list input[type="checkbox"],
        li.task-list-item input[type="checkbox"]) {
   appearance: none !important;
   -webkit-appearance: none !important;
@@ -726,20 +728,20 @@ body {
   transition: all 0.2s ease !important;
   position: relative !important;
 }
-[class*="_markdown_"] :where(ul.contains-task-list input[type="checkbox"]:hover,
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul.contains-task-list input[type="checkbox"]:hover,
        li.task-list-item input[type="checkbox"]:hover) {
   border-color: var(--mdvr-accent) !important;
   background: rgba(var(--mdvr-accent-rgb), 0.08) !important;
   box-shadow: 0 0 6px rgba(var(--mdvr-accent-rgb), 0.2) !important;
 }
-[class*="_markdown_"] :where(ul.contains-task-list input[type="checkbox"]:checked,
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul.contains-task-list input[type="checkbox"]:checked,
        li.task-list-item input[type="checkbox"]:checked) {
   background: var(--mdvr-checkbox-checked) !important;
   border-color: var(--mdvr-checkbox-checked) !important;
   box-shadow: 0 0 8px rgba(var(--mdvr-accent-rgb), 0.45) !important;
 }
-[class*="_markdown_"] :where(ul.contains-task-list input[type="checkbox"]:checked)::after,
-[class*="_markdown_"] :where(li.task-list-item input[type="checkbox"]:checked)::after {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(ul.contains-task-list input[type="checkbox"]:checked)::after,
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(li.task-list-item input[type="checkbox"]:checked)::after {
   content: "" !important;
   width: 8px !important;
   height: 4.5px !important;
@@ -748,7 +750,7 @@ body {
   transform: rotate(-45deg) translate(0.5px, -0.5px) !important;
 }
 /* 完成态文字自然降级 */
-[class*="_markdown_"] :where(li:has(input[type="checkbox"]:checked)) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(li:has(input[type="checkbox"]:checked)) {
   color: var(--dsw-alias-label-secondary) !important;
   opacity: 0.8;
 }
@@ -758,7 +760,7 @@ body {
  *      带背景衬底的块不适用全站）
  *     !important：产品 ._markdown_ blockquote 显式样式必须压过
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(blockquote) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(blockquote) {
   margin: 1.1em 0 !important;
   padding: var(--mdvr-pad-quote) !important;
   border-left: var(--mdvr-border-quote) solid var(--mdvr-quote-border) !important;
@@ -766,11 +768,11 @@ body {
   background: var(--mdvr-quote-bg) !important;
   color: var(--dsw-alias-label-primary) !important;
 }
-[class*="_markdown_"] :where(blockquote p:first-child) { margin-top: 0 !important; }
-[class*="_markdown_"] :where(blockquote p:last-child) { margin-bottom: 0 !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(blockquote p:first-child) { margin-top: 0 !important; }
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(blockquote p:last-child) { margin-bottom: 0 !important; }
 /* 嵌套引用：产品 `blockquote{margin:16px 0 0;border-left:2px solid …}`(0,1,1) 用简写直接声明，
  * 而 background 又输给本主题外层 `blockquote{background:…!important}` ⇒ 三条全部提权到 (0,2,0)。 */
-[class*="_markdown_"][class*="_markdown_"] :where(blockquote blockquote) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]):is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(blockquote blockquote) {
   margin: 0.5em 0 !important;
   border-left-color: var(--mdvr-h3) !important;
   background: var(--mdvr-accent-soft) !important;
@@ -779,19 +781,19 @@ body {
 /* ------------------------------------------------------------
  * 12. 分割线 / 链接 / 图片（v1.10.0 起仅 markdown——身份色装饰不强加 UI）
  * ---------------------------------------------------------- */
-[class*="_markdown_"] :where(hr) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(hr) {
   border: none !important;
   height: 1px !important;
   background: linear-gradient(90deg, transparent, var(--mdvr-accent-faint), transparent) !important;
   margin: 1.8em 0 !important;
 }
-[class*="_markdown_"] :where(a) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(a) {
   color: var(--mdvr-link) !important;
   text-decoration: none !important;
   border-bottom: 1.5px solid transparent !important;
   transition: all 0.2s ease !important;
 }
-[class*="_markdown_"] :where(a:hover) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(a:hover) {
   color: var(--mdvr-link-hover) !important;
   border-bottom-color: var(--mdvr-link-hover) !important;
   text-decoration: none !important;
@@ -801,18 +803,18 @@ body {
    此处并入主题链接身份。产品真实类名是 .fileMention（CSS Modules :local 类，
    无前后下划线，编译后带 hash 后缀）—— 子串必须是不带下划线的 fileMention；
    带下划线的 _fileMention_ 在产品产物里零命中（v2.1.1 前为死规则，见 docs/variables.md）。 */
-[class*="_markdown_"] :where([class*="fileMention"]) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where([class*="fileMention"]) {
   color: var(--mdvr-link) !important;
   text-decoration: none !important;
   border-bottom: 1.5px solid transparent !important;
   transition: all 0.2s ease !important;
 }
-[class*="_markdown_"] :where([class*="fileMention"]:hover) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where([class*="fileMention"]:hover) {
   color: var(--mdvr-link-hover) !important;
   border-bottom-color: var(--mdvr-link-hover) !important;
   text-decoration: none !important;
 }
-[class*="_markdown_"] :where(img) {
+:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "]) :where(img) {
   max-width: 100%;
   border-radius: var(--mdvr-radius-table);
   box-shadow: 0 0 0 1px var(--dsw-alias-border-l1), var(--mdvr-shadow-img-drop);

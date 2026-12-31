@@ -41,7 +41,7 @@ body[data-ds-dark-theme] { ... }
 
 - **挂载机制与产品一致**：浅色写 `body`、深色写 `body[data-ds-dark-theme]`——产品用**属性选择器**标记深色，不是 `@media (prefers-color-scheme)`；选择器拼错则深色档完全不生效且不回退。插件样式注入晚于产品样式表，同选择器后者胜出。
 - **变量齐全性**：`--mdvr-sans` / `--mdvr-mono` / `--mdvr-mm` 是排版常量；`--mdvr-link*` / `--mdvr-highlight*` 是公共约定（链接蓝 + 琥珀高亮）；`--mdvr-accent*` / `--mdvr-quote*` / `--mdvr-code-*` / `--mdvr-table-*` 是主题身份色。变量分层（L0 → L1 → L2 → L3）与全部默认值见 `docs/variables.md`。
-- **元素作用域**：主题 ③ 段全部规则以 `[class*="_markdown_"]` 限定（产品对话 Markdown 容器的 CSS Modules 稳定子串），只影响对话内容，设置面板等 UI 不被波及；`:where()` 包裹选择器，零优先级兜底。选区 / 滚动条 / 焦点环（主题签名层）刻意保持全站生效。
+- **元素作用域**：主题 ③ 段全部规则以 `:is([class*="_markdown_"], [class$="_markdown"], [class*="_markdown "])` 限定（同时覆盖旧版 `_markdown_<hash>_<n>` 与 DSH 0.4 起的 `<hash>_markdown`，不误伤 markdownPreview/markdownPayload），只影响对话内容，设置面板等 UI 不被波及；`:where()` 包裹选择器，零优先级兜底。选区 / 滚动条 / 焦点环（主题签名层）刻意保持全站生效。
 - **`!important` 的使用**：产品对对话 Markdown 有显式样式（`._markdown_*` 类规则，特异性 ≥ (0,2,x)），`:where()` 归零后必然输给产品；主题身份属性需要 `!important` 取胜（内置主题 ③ 段即如此，见注释说明）。
 
 ## 三、选择模型
