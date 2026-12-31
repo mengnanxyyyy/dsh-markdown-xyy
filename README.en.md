@@ -20,7 +20,7 @@ Themes only handle colors and the Markdown element styling; fonts and message sp
 
 | This project | Aligned DeepSeek Harness version |
 | :---: | :---: |
-| **v2.2.1** | **0.2.2-rc.1** |
+| **v2.4.0** | **0.4.0-rc.2** |
 
 ## Theme previews
 

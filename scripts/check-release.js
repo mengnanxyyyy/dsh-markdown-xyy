@@ -125,7 +125,9 @@ function findDshRoot() {
   for (const c of candidates) {
     try {
       const j = JSON.parse(fs.readFileSync(path.join(c, 'package.json'), 'utf8'))
-      if (j.name === '@deepseek-ai/dsh' && j.version) return c
+      // Desktop 0.4.x 的安装根是 @deepseek-ai/dsh-desktop-runtime，其 node_modules 下才是各 @deepseek-ai/* 包；
+      // 纯 CLI / npm 布局仍是 @deepseek-ai/dsh。两者都视为有效安装根。
+      if ((j.name === '@deepseek-ai/dsh' || j.name === '@deepseek-ai/dsh-desktop-runtime') && j.version) return c
     } catch (e) { /* 候选目录无效，试下一个 */ }
   }
   return null
@@ -142,7 +144,8 @@ function extractDshTokens(dshRoot) {
   if (start < 0) return null
   const end = src.indexOf(']);', start)
   if (end < 0) return null
-  const names = [...src.slice(start, end).matchAll(/name:\s*"(--dsw-[a-z0-9-]+)"/g)].map((m) => m[1])
+  // 0.4.x 的压缩产物把字符串字面量改成反引号（name:`--dsw-...`），0.2.x 是双引号；单引号一并兼容。
+  const names = [...src.slice(start, end).matchAll(/name:\s*[`'"](--dsw-[a-z0-9-]+)[`'"]/g)].map((m) => m[1])
   return names.length > 0 ? names : null
 }
 
@@ -472,12 +475,15 @@ if (!baseline || !baseline.verifiedAgainst || !Array.isArray(baseline.themeToken
       } else {
         ok(`engines.dsh "${enginesDsh}" 覆盖声明基线 ${baseline.verifiedAgainst}`)
       }
-      // 上界守卫：探测下一大版本的首个预发布（如 0.3.0-rc.1）不得被放行
-      const major = Number(String(baseline.verifiedAgainst).split('.')[0])
-      const probe = `${major + 1}.0.0-rc.1`
+      // 上界守卫：0.x 阶段次版本号即破坏性边界（0.2 → 0.3、0.4 → 0.5），探测下一个次版本的首个预发布不得被放行；
+      // 1.0 之后按主版本探测（如 1.2.3 → 2.0.0-rc.1）。
+      const verParts = String(baseline.verifiedAgainst).split('.').map(Number)
+      const major = verParts[0]
+      const probe = major === 0 ? `0.${verParts[1] + 1}.0-rc.1` : `${major + 1}.0.0-rc.1`
       const leaks = satisfiesDshRange(probe, enginesDsh)
       if (leaks === true) {
-        fail(`engines.dsh "${enginesDsh}" 放行了下一大版本预发布 ${probe} —— 大版契约漂移会被静默放行（上界建议 <${major + 1}.0.0-0）`)
+        const upper = major === 0 ? `0.${verParts[1] + 1}.0-0` : `${major + 1}.0.0-0`
+        fail(`engines.dsh "${enginesDsh}" 放行了下一个破坏性版本预发布 ${probe} —— 契约漂移会被静默放行（上界建议 <${upper}）`)
       } else if (leaks === null) {
         warn(`无法验证 engines.dsh 上界（探测 ${probe}）—— 请人工核对`)
       } else {
@@ -517,23 +523,31 @@ if (!baseline || !baseline.verifiedAgainst || !Array.isArray(baseline.themeToken
 
     // 11.4 槽位契约（.d.ts 文本存在性；槽位消失 = 插件注册落空）
     const slotFiles = {
-      'settings.section': ['dsh-client-ui-settings', 'lib', 'types', 'client', 'contract', 'slots.d.ts'],
-      'tool.view.cordis': ['dsh-client-ui-cordis', 'lib', 'types', 'client', 'slots.d.ts'],
+      'settings.section': {
+        dts: ['dsh-client-ui-settings', 'lib', 'types', 'client', 'contract', 'slots.d.ts'],
+        src: ['dsh-client-ui-settings', 'src', 'client', 'contract', 'slots.ts'],
+      },
+      'tool.view.cordis': {
+        dts: ['dsh-client-ui-cordis', 'lib', 'types', 'client', 'slots.d.ts'],
+        src: ['dsh-client-ui-cordis', 'src', 'client', 'slots.ts'],
+      },
     }
     for (const slot of baseline.slots) {
-      const rel = slotFiles[slot]
-      if (!rel) {
+      const entry = slotFiles[slot]
+      if (!entry) {
         warn(`声明了未知槽位 ${slot}（门禁无对应契约文件，请补充核对方式）`)
         continue
       }
-      const p = path.join(dshRoot, 'node_modules', '@deepseek-ai', ...rel)
+      // 0.2.x 包内带 lib/types/*.d.ts；0.4.x 改为发布 TS 源码（src/...），找不到 .d.ts 时回退到源码声明处。
+      let p = path.join(dshRoot, 'node_modules', '@deepseek-ai', ...entry.dts)
+      if (!fs.existsSync(p)) p = path.join(dshRoot, 'node_modules', '@deepseek-ai', ...entry.src)
       if (!fs.existsSync(p)) {
-        warn(`槽位契约文件缺失，无法核对 ${slot}: ${rel.join('/')}`)
+        warn(`槽位契约文件缺失，无法核对 ${slot}: ${entry.dts.join('/')} / ${entry.src.join('/')}`)
         continue
       }
       const src = fs.readFileSync(p, 'utf8')
       if (src.includes(`'${slot}'`) || src.includes(`"${slot}"`)) ok(`槽位契约在: ${slot}`)
-      else fail(`DSH 已不再声明槽位 ${slot}（${rel.join('/')}）—— 插件注册会落空`)
+      else fail(`DSH 已不再声明槽位 ${slot}（${path.relative(root, p)}）—— 插件注册会落空`)
     }
 
     // 11.5 深色挂载标记（产品是否仍按该属性切深色档）
@@ -572,28 +586,44 @@ if (!baseline || !baseline.verifiedAgainst || !Array.isArray(baseline.themeToken
     // 11.8 客户端隐式基座模块表必须仍含 react（fail）
     //      这是 package.json 里 dsh.client.external 留空「正确」的唯一前提：基座之外的模块请求
     //      必须走 external 声明，缺声明时客户端半 require('react') 会直接抛「未命中模块表」。
-    //      产物里没有 PLATFORM_MODULES 这个标识符，锚点是 staticModules 的种子函数
-    //      （function XX(){return{react:…,"react/jsx-runtime":…}}）。解析不出 → warn，不假装通过。
+    //      0.4.x 起 React 由 immediately row `dsh-client-ui-react` 的 provides 表提供（lib/client.js）；
+    //      0.2.x 则在 dsh-web-frontend 入口 chunk 的 staticModules 种子里。两处都查，解析不出 → warn。
     {
-      const assetsDir = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist', 'assets')
-      let src = null
-      try {
-        const entries = fs.readdirSync(assetsDir).filter((f) => /^index-.*\.js$/.test(f))
-        let best = null
-        for (const f of entries) {
-          const size = fs.statSync(path.join(assetsDir, f)).size
-          if (!best || size > best.size) best = { f, size }
+      let checked = false
+      const reactProvider = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-client-ui-react', 'lib', 'client.js')
+      let providerSrc = null
+      try { if (fs.existsSync(reactProvider)) providerSrc = fs.readFileSync(reactProvider, 'utf8') } catch (e) { /* 降级到旧入口检查 */ }
+      if (providerSrc) {
+        checked = true
+        const hasReact = /['"`]react['"`]\s*:/.test(providerSrc)
+        const hasJsx = /['"`]react\/jsx-runtime['"`]\s*:/.test(providerSrc)
+        if (providerSrc.includes('provides') && hasReact && hasJsx) {
+          ok('客户端 React 提供方仍提供 react + react/jsx-runtime（dsh.client.external 留空仍正确）')
+        } else {
+          fail('客户端 React 提供方不再提供 react + react/jsx-runtime —— dsh.client.external 留空失效，客户端半 require("react") 会拿不到模块')
         }
-        if (best) src = fs.readFileSync(path.join(assetsDir, best.f), 'utf8')
-      } catch (e) { /* 下面统一降级 */ }
-      if (!src) {
-        warn('无法读取 dsh-web-frontend 入口 chunk —— 跳过 11.8（客户端基座模块表）')
-      } else if (/react:[A-Za-z0-9_$]+\s*,\s*"react\/jsx-runtime":/.test(src)) {
-        ok('客户端基座模块表仍含 react + react/jsx-runtime（dsh.client.external 留空仍正确）')
-      } else if (/"react-dom":/.test(src)) {
-        fail('客户端基座模块表已不含 react —— dsh.client.external 留空失效，客户端半 require("react") 会拿不到模块')
-      } else {
-        warn('无法在入口 chunk 中定位客户端基座模块表 —— 内部结构可能已变，请人工核对 react 仍在基座')
+      }
+      if (!checked) {
+        const assetsDir = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-web-frontend', 'dist', 'assets')
+        let src = null
+        try {
+          const entries = fs.readdirSync(assetsDir).filter((f) => /^index-.*\.js$/.test(f))
+          let best = null
+          for (const f of entries) {
+            const size = fs.statSync(path.join(assetsDir, f)).size
+            if (!best || size > best.size) best = { f, size }
+          }
+          if (best) src = fs.readFileSync(path.join(assetsDir, best.f), 'utf8')
+        } catch (e) { /* 下面统一降级 */ }
+        if (!src) {
+          warn('无法读取 React 提供方或 dsh-web-frontend 入口 chunk —— 跳过 11.8（客户端基座模块表）')
+        } else if (/react:[A-Za-z0-9_$]+\s*,\s*"react\/jsx-runtime":/.test(src)) {
+          ok('客户端基座模块表仍含 react + react/jsx-runtime（dsh.client.external 留空仍正确）')
+        } else if (/"react-dom":/.test(src)) {
+          fail('客户端基座模块表已不含 react —— dsh.client.external 留空失效，客户端半 require("react") 会拿不到模块')
+        } else {
+          warn('无法在入口 chunk 中定位客户端基座模块表 —— 内部结构可能已变，请人工核对 react 仍在基座')
+        }
       }
     }
 
@@ -627,19 +657,21 @@ if (!baseline || !baseline.verifiedAgainst || !Array.isArray(baseline.themeToken
     //      这里提前拦掉声明漂移，不与人工复验冲突，也不假装已经覆盖运行时。
     {
       const checks = [
-        ['dsh-fs', path.join('lib', 'types', 'index.d.ts'), /abstract writeText\(target: FsTarget, content: string, expected\?:/, 'fs.writeText 5 参签名'],
-        ['dsh-shell', path.join('lib', 'types', 'index.d.ts'), /abstract resolve\(/, 'shell.resolve(request)'],
-        ['dsh-shell', path.join('lib', 'types', 'index.d.ts'), /abstract execute\(/, 'shell.execute(spec)'],
-        ['dsh-host-webserver', path.join('lib', 'types', 'index.d.ts'), /interface WebRoute\b/, 'webServer WebRoute 形状'],
+        ['dsh-fs', /abstract writeText\(\s*target:\s*FsTarget,\s*content:\s*string,\s*expected\?:/, 'fs.writeText 5 参签名'],
+        ['dsh-shell', /abstract resolve\(/, 'shell.resolve(request)'],
+        ['dsh-shell', /abstract execute\(/, 'shell.execute(spec)'],
+        ['dsh-host-webserver', /interface WebRoute\b/, 'webServer WebRoute 形状'],
       ]
-      for (const [pkgName, rel, re, label] of checks) {
-        const p = path.join(dshRoot, 'node_modules', '@deepseek-ai', pkgName, rel)
-        if (!fs.existsSync(p)) { warn(`未找到 ${pkgName}/${rel} —— 跳过核对（${label}）`); continue }
+      for (const [pkgName, re, label] of checks) {
+        let p = path.join(dshRoot, 'node_modules', '@deepseek-ai', pkgName, 'lib', 'types', 'index.d.ts')
+        if (!fs.existsSync(p)) p = path.join(dshRoot, 'node_modules', '@deepseek-ai', pkgName, 'src', 'index.ts')
+        if (!fs.existsSync(p)) { warn(`未找到 ${pkgName} 的类型声明（lib/types/index.d.ts 或 src/index.ts）—— 跳过核对（${label}）`); continue }
         if (re.test(fs.readFileSync(p, 'utf8'))) ok(`host 服务形状在: ${label}`)
-        else warn(`host 服务形状疑似变化（${label}）—— 请人工核对 ${pkgName}/${rel}`)
+        else warn(`host 服务形状疑似变化（${label}）—— 请人工核对 ${path.relative(root, p)}`)
       }
       // shell 服务仍不得有 run()（v2.1.3 修掉的死分支，本项目只用 resolve() + execute().result()）
-      const shellTypes = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-shell', 'lib', 'types', 'index.d.ts')
+      let shellTypes = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-shell', 'lib', 'types', 'index.d.ts')
+      if (!fs.existsSync(shellTypes)) shellTypes = path.join(dshRoot, 'node_modules', '@deepseek-ai', 'dsh-shell', 'src', 'index.ts')
       if (fs.existsSync(shellTypes)) {
         if (/\brun\s*\(/.test(fs.readFileSync(shellTypes, 'utf8'))) warn('dsh-shell 的 .d.ts 出现 run( —— 请人工核对（本项目只用 resolve() + execute().result()）')
         else ok('dsh-shell 仍无 run() 成员（只用 resolve() + execute().result()）')
@@ -786,7 +818,7 @@ console.log('\n12) 主题消费面契约')
   // 12.8 代码块「不自动换行」锚点（v2.2.2 起）
   //      产品代码块自带 white-space:pre-wrap + word-break:break-all（0.2.1 → 0.2.2 逐字节未变），
   //      主题必须用产品的稳定全局类名 .md-code-block 把换行压回 pre —— 只挂在
-  //      [class*="_markdown_"] pre code 上时，文件预览/工具卡片等非 markdown 容器里的代码块会回落到产品换行。
+  //      旧的 [class*="_markdown_"] pre code 上时，文件预览/工具卡片等非 markdown 容器里的代码块会回落到产品换行。
   //      判两层：① 该锚点下有「以 pre 为目标」的规则；② 有「以 code/span 为目标」的规则。两层都要 white-space:pre !important。
   //      ⚠️ 取目标前必须先剥掉属性选择器与 .md-code-block 字面量 ——
   //         'data-code-block-banner'、'.md-code-block' 里都含 'code'，直接对整条选择器测 /code/ 会误判。
@@ -815,6 +847,22 @@ console.log('\n12) 主题消费面契约')
       fail(`${t}: 缺少 [data-read]/[data-diff] 视图的 white-space:pre !important —— 文件只读/diff 视图的代码块仍会换行`)
     } else {
       ok(`${t} 代码块不换行锚点在（md-code-block 两层 + data-read/data-diff 视图 + 行号态变量）`)
+    }
+  }
+
+  // 12.9 Markdown 容器作用域兼容（v2.4.0 起）
+  //      DSH 0.4.0-rc.2 起 CSS Modules 把 .markdown 编译成 `<hash>_markdown`，旧写法 `[class*="_markdown_"]`
+  //      不再命中；同时旧版仍保留 `_markdown_<hash>_<n>`。主题必须同时覆盖三种形态：旧中缀、新结尾、
+  //      新类名后随其它类名的空格分隔形态，并且不能匹配 markdownPreview / markdownPayload。
+  for (const t of themes) {
+    const code = stripCssComments(fs.readFileSync(themeSrc(t), 'utf8'))
+    const hasLegacy = /\[class\*="_markdown_"\]/.test(code)
+    const hasSuffix = /\[class\$="_markdown"\]/.test(code)
+    const hasSpace = /\[class\*="_markdown "\]/.test(code)
+    if (!hasLegacy || !hasSuffix || !hasSpace) {
+      fail(`${t}: Markdown 容器选择器缺少新旧类名兼容形态（需同时包含 [class*="_markdown_"] / [class$="_markdown"] / [class*="_markdown "]）`)
+    } else {
+      ok(`${t} Markdown 容器选择器同时兼容旧 _markdown_ 前缀与新 <hash>_markdown 结尾`)
     }
   }
 

@@ -3,6 +3,16 @@
   "description": "版本记录 + Markdown 对话主题排版插件",
   "entries": [
     {
+      "version": "2.4.0",
+      "packageId": "",
+      "name": "LobeUI 风格 · 主题系统",
+      "palette": "multi-theme-css",
+      "date": "2027-01-01",
+      "changes": [
+        "对齐 DSH 0.4.0-rc.2（cordis 4.3.0）：Markdown 容器类名从 _markdown_<hash>_<n> 变为 <hash>_markdown，4 套主题作用域选择器改为 :is([class*=\"_markdown_\"], [class$=\"_markdown\"], [class*=\"_markdown \"])，同时兼容新旧命名且不误伤 markdownPreview/markdownPayload；engines.dsh 放宽为 >=0.1.6-alpha.2 <0.5.0-0，React peer 补 React 19（^18.2.0 || ^19.0.0）；门禁适配 Desktop app.asar 安装根、反引号 token 名单、TS 源码槽位契约与主题作用域兼容守卫"
+      ]
+    },
+    {
       "version": "2.2.1",
       "packageId": "",
       "name": "LobeUI 风格 · 主题系统",
